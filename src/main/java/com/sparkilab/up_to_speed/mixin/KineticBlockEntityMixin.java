@@ -3,7 +3,7 @@ package com.sparkilab.up_to_speed.mixin;
 import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SyncedBlockEntity;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
@@ -63,8 +63,11 @@ public abstract class KineticBlockEntityMixin {
 
     @Inject(method = "getSpeed", at = @At("RETURN"), cancellable = true)
     public void createUpToSpeed$getSpeed(CallbackInfoReturnable<Float> cir) {
-        if (level != null && level.tickRateManager().isFrozen())
-            return 0;
+        BlockEntity beThis = (BlockEntity) (Object) this;
+        if (capacity == 0 || beThis.getLevel() != null && beThis.getLevel().tickRateManager().isFrozen()) {
+            cir.setReturnValue(0.0f);
+            return;
+        }
         cir.setReturnValue(getTheoreticalSpeed() * Math.min(1, capacity/stress));
     }
 }
