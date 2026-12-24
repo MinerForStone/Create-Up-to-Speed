@@ -38,6 +38,9 @@ public abstract class KineticBlockEntityMixin {
     @Shadow
     public abstract float getTheoreticalSpeed();
 
+    @Shadow
+    protected float speed;
+
     /**
      * @author Sparki
      * @reason Updates to speed now occur more often than just overstress events, so we need to reflect that here.
@@ -55,8 +58,7 @@ public abstract class KineticBlockEntityMixin {
             this.overStressed = overStressed;
             this.capacity = maxStress;
             this.stress = currentStress;
-            float prevSpeed = getSpeed();
-            onSpeedChanged(prevSpeed);
+            onSpeedChanged(0); // Hacky but it seems to work
             sbeThis.sendData();
         }
     }
