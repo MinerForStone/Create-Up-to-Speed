@@ -1,0 +1,70 @@
+package com.sparkilab.up_to_speed.mixin;
+
+import com.simibubi.create.content.kinetics.base.IRotate;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.foundation.blockEntity.SyncedBlockEntity;
+import net.minecraft.world.level.Level;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(KineticBlockEntity.class)
+public abstract class KineticBlockEntityMixin {
+
+    @Shadow
+    public boolean networkDirty;
+
+    @Shadow
+    protected float capacity;
+
+    @Shadow
+    protected float stress;
+
+    @Shadow
+    private int networkSize;
+
+    @Shadow
+    protected boolean overStressed;
+
+    @Shadow
+    public abstract float getSpeed();
+
+    @Shadow
+    public abstract void onSpeedChanged(float previousSpeed);
+
+    @Shadow
+    public abstract float getTheoreticalSpeed();
+
+    /**
+     * @author Sparki
+     * @reason Updates to speed now occur more often than just overstress events, so we need to reflect that here.
+     */
+    @Overwrite
+    public void updateFromNetwork(float maxStress, float currentStress, int networkSize) {
+        SyncedBlockEntity sbeThis = ((SyncedBlockEntity) (Object) this);
+
+        networkDirty = false;
+        this.networkSize = networkSize;
+        boolean overStressed = maxStress < currentStress && IRotate.StressImpact.isEnabled();
+        sbeThis.setChanged();
+
+        if (overStressed != this.overStressed || maxStress != this.capacity || currentStress != this.stress) {
+            this.overStressed = overStressed;
+            this.capacity = maxStress;
+            this.stress = currentStress;
+            float prevSpeed = getSpeed();
+            onSpeedChanged(prevSpeed);
+            sbeThis.sendData();
+        }
+    }
+
+    @Inject(method = "getSpeed", at = @At("RETURN"), cancellable = true)
+    public void createUpToSpeed$getSpeed(CallbackInfoReturnable<Float> cir) {
+        if (level != null && level.tickRateManager().isFrozen())
+            return 0;
+        cir.setReturnValue(getTheoreticalSpeed() * Math.min(1, capacity/stress));
+    }
+}
