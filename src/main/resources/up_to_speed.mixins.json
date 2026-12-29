@@ -4,7 +4,9 @@
   "package": "com.sparkilab.up_to_speed.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "InstructionInvoker",
     "KineticBlockEntityMixin",
+    "SequencedGearshiftBlockEntityMixin",
     "SpeedGaugeBlockEntityMixin"
   ],
   "client": [
